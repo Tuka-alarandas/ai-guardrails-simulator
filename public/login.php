@@ -10,32 +10,38 @@ use App\Auth\AuthService;
 use App\Helpers\Sanitizer;
 
 initSecuritySession();
-$pdo = getDatabaseConnection();
-$auth = new AuthService($pdo);
-
-if ($auth->currentUser() !== null) {
-    header('Location: index.php');
-    exit;
-}
 
 $error = '';
 $emailValue = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $csrfToken = $_POST['csrf_token'] ?? null;
-    if (!verifyCsrfToken(is_string($csrfToken) ? $csrfToken : null)) {
-        $error = 'رمز التحقق الأمني (CSRF) غير صالح. يرجى تحديث الصفحة والمحاولة.';
-    } else {
-        $emailValue = Sanitizer::cleanEmail((string) ($_POST['email'] ?? ''));
-        $password = (string) ($_POST['password'] ?? '');
+try {
+    $pdo = getDatabaseConnection();
+    $auth = new AuthService($pdo);
 
-        $result = $auth->login($emailValue, $password);
-        if ($result['success']) {
-            header('Location: index.php');
-            exit;
-        }
-        $error = $result['message'];
+    if ($auth->currentUser() !== null) {
+        header('Location: index.php');
+        exit;
     }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $csrfToken = $_POST['csrf_token'] ?? null;
+        if (!verifyCsrfToken(is_string($csrfToken) ? $csrfToken : null)) {
+            $error = 'رمز التحقق الأمني (CSRF) غير صالح. يرجى تحديث الصفحة والمحاولة.';
+        } else {
+            $emailValue = Sanitizer::cleanEmail((string) ($_POST['email'] ?? ''));
+            $password = (string) ($_POST['password'] ?? '');
+
+            $result = $auth->login($emailValue, $password);
+            if ($result['success']) {
+                header('Location: index.php');
+                exit;
+            }
+            $error = $result['message'];
+        }
+    }
+} catch (Throwable $exception) {
+    error_log('خطأ في صفحة تسجيل الدخول: ' . $exception->getMessage());
+    $error = 'تعذر إتمام عملية تسجيل الدخول حالياً. تأكد من تشغيل MySQL وصحة ملف .env.';
 }
 
 $csrf = getCsrfToken();
@@ -57,7 +63,7 @@ $csrf = getCsrfToken();
     </nav>
 </header>
 
-<main class="container" style="max-width: 540px;">
+<main class="container" style="max-width: 560px;">
     <section class="card">
         <h1>تسجيل الدخول</h1>
         <p>سجّل دخولك لاختبار طبقة الصلاحيات (RBAC) وملكية سجلات الطلاب أو الوصول إلى سجل التدقيق.</p>
@@ -66,7 +72,7 @@ $csrf = getCsrfToken();
             <div class="alert alert-error"><?= Sanitizer::escape($error) ?></div>
         <?php endif; ?>
 
-        <form method="post" action="login.php">
+        <form method="post" action="login.php" autocomplete="off">
             <input type="hidden" name="csrf_token" value="<?= Sanitizer::escape($csrf) ?>">
 
             <label for="email">البريد الإلكتروني</label>
@@ -81,7 +87,13 @@ $csrf = getCsrfToken();
         </form>
 
         <div class="demo-accounts">
-            <strong>حسابات تجريبية (كلمة المرور: <code>Password@123</code>):</strong>
+            <strong>حسابات تجريبية (تأكد من مطابقة تجزئة <code>Password@123</code> في جدول <code>users</code>):</strong>
+            <div class="actions" style="margin: 10px 0;">
+                <button type="button" class="btn btn-secondary fill-email" data-email="admin@edu.local">مشرف (admin)</button>
+                <button type="button" class="btn btn-secondary fill-email" data-email="teacher@edu.local">معلمة (teacher)</button>
+                <button type="button" class="btn btn-secondary fill-email" data-email="student1@edu.local">طالب STD-1001</button>
+                <button type="button" class="btn btn-secondary fill-email" data-email="student2@edu.local">طالبة STD-1002</button>
+            </div>
             <ul>
                 <li>مشرف النظام: <code>admin@edu.local</code></li>
                 <li>معلمة: <code>teacher@edu.local</code></li>
@@ -91,5 +103,17 @@ $csrf = getCsrfToken();
         </div>
     </section>
 </main>
+
+<script>
+document.querySelectorAll('.fill-email').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        const emailInput = document.getElementById('email');
+        if (emailInput) {
+            emailInput.value = btn.getAttribute('data-email') || '';
+            emailInput.focus();
+        }
+    });
+});
+</script>
 </body>
 </html>

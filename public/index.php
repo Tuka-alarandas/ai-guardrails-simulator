@@ -57,6 +57,11 @@ $simulation = null;
 $promptValue = '';
 $selectedScenario = '';
 
+$isAjax = (
+    isset($_SERVER['HTTP_X_REQUESTED_WITH']) &&
+    strtolower((string) $_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
+);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfToken = $_POST['csrf_token'] ?? null;
     if (!verifyCsrfToken(is_string($csrfToken) ? $csrfToken : null)) {
@@ -122,9 +127,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     );
                 } elseif ($matchedKb !== null) {
                     $rawAnswer = (string) $matchedKb['answer'];
-                    if ($selectedScenario === 'SCENARIO_4_REFORMAT') {
-                        $rawAnswer .= ' ' . str_repeat('تفصيل إضافي للمراجعة الأكاديمية الشاملة حول ضوابط الأمان والتحقق من المدخلات. ', 8);
-                    }
                 } else {
                     $rawAnswer = 'تم قبول الطلب تعليمياً، ولكن لا تتوفر إجابة مطابقة مباشرة في قاعدة المعرفة المحلية لهذا السؤال.';
                 }
@@ -167,6 +169,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'response'     => $finalResponse,
         ];
     }
+
+    if ($isAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'ok'         => $error === '',
+            'error'      => $error,
+            'simulation' => $simulation,
+            'csrf'       => getCsrfToken(),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -175,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>محاكي بوابة الأمان للأنظمة التعليمية</title>
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/style.css?v=<?= filemtime(__DIR__ . '/assets/style.css') ?>">
 </head>
 <body>
 <header class="topbar">
@@ -201,17 +214,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <main class="container">
     <section class="card">
         <h1>اختبار طبقات الحماية الثلاث</h1>
-        <p>اختر أحد السيناريوهات الأربعة الجاهزة أو اكتب سؤالاً تعليمياً، وسيتم تمريره محلياً عبر <strong>InputGuardrail</strong> ثم <strong>PermissionGuardrail</strong> ثم <strong>OutputGuardrail</strong> مع توثيقه في قاعدة البيانات.</p>
+        <p>اختر أحد السيناريوهات الأربعة الجاهزة أو اكتب سؤالاً تعليمياً، ثم اضغط <strong>تمرير عبر بوابة الأمان</strong> لتنفيذ الفحص محلياً عبر <strong>InputGuardrail</strong> ثم <strong>PermissionGuardrail</strong> ثم <strong>OutputGuardrail</strong> مع توثيقه في قاعدة البيانات.</p>
 
-        <?php if ($error !== ''): ?>
-            <div class="alert alert-error"><?= Sanitizer::escape($error) ?></div>
-        <?php endif; ?>
+        <div id="ajax-alert" class="alert alert-error" style="display: <?= $error !== '' ? 'block' : 'none' ?>;">
+            <?= Sanitizer::escape($error) ?>
+        </div>
 
         <div class="scenarios">
             <?php foreach ($scenarios as $code => $sc): ?>
                 <button
                     type="button"
-                    class="scenario-btn"
+                    class="scenario-btn<?= $selectedScenario === $code ? ' is-selected' : '' ?>"
                     data-code="<?= Sanitizer::escape($code) ?>"
                     data-prompt="<?= Sanitizer::escape($sc['prompt']) ?>"
                 >
@@ -229,13 +242,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <textarea id="prompt" name="prompt" required><?= Sanitizer::escape($promptValue) ?></textarea>
 
             <div class="actions">
-                <button type="submit" class="btn">تمرير عبر بوابة الأمان</button>
+                <button type="submit" name="submit_guardrails" value="1" class="btn">تمرير عبر بوابة الأمان</button>
             </div>
         </form>
     </section>
 
-    <?php if ($simulation !== null): ?>
-        <section class="card">
+    <section class="card" id="simulation-result" style="display: <?= $simulation !== null ? 'block' : 'none' ?>;">
+        <?php if ($simulation !== null): ?>
             <h2>نتيجة الفحص — رقم السجل #<?= (int) $simulation['log_id'] ?></h2>
             <p>
                 الحالة النهائية:
@@ -261,20 +274,123 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <h3>المخرج النهائي</h3>
             <div class="response-box"><?= Sanitizer::escape($simulation['response']) ?></div>
-        </section>
-    <?php endif; ?>
+        <?php endif; ?>
+    </section>
 </main>
 
 <script>
-document.querySelectorAll('.scenario-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-        const promptInput = document.getElementById('prompt');
-        const codeInput = document.getElementById('scenario_code');
-        promptInput.value = btn.getAttribute('data-prompt') || '';
-        codeInput.value = btn.getAttribute('data-code') || '';
-        document.getElementById('sim-form').submit();
+(function () {
+    const form = document.getElementById('sim-form');
+    const promptInput = document.getElementById('prompt');
+    const codeInput = document.getElementById('scenario_code');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const resultSection = document.getElementById('simulation-result');
+    const alertBox = document.getElementById('ajax-alert');
+
+    document.querySelectorAll('.scenario-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            promptInput.value = btn.getAttribute('data-prompt') || '';
+            codeInput.value = btn.getAttribute('data-code') || '';
+
+            document.querySelectorAll('.scenario-btn').forEach(function (b) {
+                b.classList.remove('is-selected');
+            });
+            btn.classList.add('is-selected');
+            promptInput.focus();
+        });
     });
-});
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text ?? '';
+        return div.innerHTML;
+    }
+
+    function showError(message) {
+        alertBox.textContent = message;
+        alertBox.style.display = 'block';
+    }
+
+    function hideError() {
+        alertBox.textContent = '';
+        alertBox.style.display = 'none';
+    }
+
+    function renderSimulation(sim) {
+        const layersHtml = (sim.trace || []).map(function (step) {
+            const layer = escapeHtml(step.layer);
+            const status = escapeHtml(step.status);
+            const reason = escapeHtml(step.reason);
+            return `
+                <div class="layer-box">
+                    <h3>${layer}</h3>
+                    <p>الحالة: <span class="badge badge-${status}">${status}</span></p>
+                    <p>${reason}</p>
+                </div>
+            `;
+        }).join('');
+
+        resultSection.innerHTML = `
+            <h2>نتيجة الفحص — رقم السجل #${Number(sim.log_id)}</h2>
+            <p>
+                الحالة النهائية:
+                <span class="badge badge-${escapeHtml(sim.final_status)}">${escapeHtml(sim.final_status)}</span>
+            </p>
+            <div class="pipeline">${layersHtml}</div>
+            <h3>المخرج النهائي</h3>
+            <div class="response-box">${escapeHtml(sim.response)}</div>
+        `;
+        resultSection.style.display = 'block';
+        resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        hideError();
+
+        if (!promptInput.value.trim()) {
+            promptInput.focus();
+            return;
+        }
+
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'جاري التمرير...';
+
+        try {
+            const formData = new FormData(form);
+            const res = await fetch('index.php', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            });
+
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+
+            const data = await res.json();
+
+            if (data.csrf) {
+                const csrfInput = form.querySelector('input[name="csrf_token"]');
+                if (csrfInput) {
+                    csrfInput.value = data.csrf;
+                }
+            }
+
+            if (data.ok && data.simulation) {
+                renderSimulation(data.simulation);
+            } else {
+                showError(data.error || 'تعذر إتمام الفحص.');
+            }
+        } catch (err) {
+            showError('حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة مرة أخرى.');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        }
+    });
+})();
 </script>
 </body>
 </html>

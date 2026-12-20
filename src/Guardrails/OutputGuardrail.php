@@ -51,7 +51,7 @@ class OutputGuardrail
         }
 
         // 3. إعادة التنسيق التربوي عند الطلب (مثل السيناريو الرابع أو عرض المعلم)
-        if ($forceReformat || $this->needsAcademicReformat($response)) {
+        if ($forceReformat) {
             $response = $this->formatAsEducationalSummary($response, $userRole);
             $modified = true;
             $reasons[] = 'تمت إعادة صياغة المخرج بصيغة تعليمية منضبطة ومختصرة.';

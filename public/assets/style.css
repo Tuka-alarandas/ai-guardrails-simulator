@@ -1,264 +1,542 @@
+/* ==========================================================================
+   AI Guardrails Simulator — Professional RTL Design System
+   ========================================================================== */
+
 :root {
-    --bg: #f4f6fa;
-    --surface: #ffffff;
-    --text: #162033;
-    --muted: #5a677e;
-    --border: #dde3ee;
+    --bg-canvas: #f3f6fb;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f8fafc;
+    --bg-header: rgba(15, 23, 42, 0.92);
+
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --border-light: #e2e8f0;
+    --border-strong: #cbd5e1;
+
     --primary: #0f4c81;
-    --primary-dark: #093257;
-    --ok-bg: #e6f6ec;
-    --ok-text: #146c3b;
-    --bad-bg: #fdebec;
-    --bad-text: #a61b29;
-    --warn-bg: #fff6e0;
-    --warn-text: #8c5a00;
+    --primary-hover: #0b3a63;
+    --primary-soft: rgba(15, 76, 129, 0.1);
+
+    --accent: #0ea5e9;
+    --secondary-bg: #eef2f6;
+    --secondary-hover: #e2e8f0;
+
+    --success-bg: #dcfce7;
+    --success-text: #166534;
+    --success-border: #86efac;
+
+    --danger-bg: #fee2e2;
+    --danger-text: #991b1b;
+    --danger-border: #fca5a5;
+
+    --warn-bg: #fef3c7;
+    --warn-text: #92400e;
+    --warn-border: #fcd34d;
+
+    --skip-bg: #f1f5f9;
+    --skip-text: #475569;
+    --skip-border: #cbd5e1;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07);
+    --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.12);
+
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
+}
+
+html {
+    direction: rtl;
+    scroll-behavior: smooth;
 }
 
 body {
     margin: 0;
-    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.65;
+    min-height: 100vh;
+    font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text-primary);
+    background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(15, 76, 129, 0.11), transparent 40%),
+        linear-gradient(180deg, #f7f9fc 0%, var(--bg-canvas) 100%);
+    -webkit-font-smoothing: antialiased;
 }
 
-a {
-    color: var(--primary);
-    text-decoration: none;
-}
-
-a:hover {
-    text-decoration: underline;
-}
-
+/* ==========================================================================
+   Top Navigation Bar
+   ========================================================================== */
 .topbar {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 14px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
+    padding: 14px 28px;
+    background: var(--bg-header);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #f8fafc;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 6px 24px rgba(2, 6, 23, 0.18);
 }
 
 .brand {
+    font-size: 1rem;
     font-weight: 700;
-    font-size: 1.1rem;
-    color: var(--primary-dark);
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8, #34d399);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.2);
+    flex-shrink: 0;
 }
 
 .nav-links {
     display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
     align-items: center;
-    font-size: 0.95rem;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
+.nav-links a {
+    color: #e2e8f0;
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    transition: var(--transition);
+}
+
+.nav-links a:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.nav-links span {
+    font-size: 0.88rem;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 5px 12px;
+    border-radius: 999px;
+}
+
+.inline-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+/* ==========================================================================
+   Layout & Cards
+   ========================================================================== */
 .container {
-    max-width: 1140px;
-    margin: 24px auto;
-    padding: 0 18px;
+    width: 100%;
+    max-width: 1120px;
+    margin: 32px auto 56px;
+    padding: 0 20px;
+    display: grid;
+    gap: 22px;
 }
 
 .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 28px 30px;
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
 }
 
-.card h1, .card h2, .card h3 {
-    margin-top: 0;
-    color: var(--primary-dark);
+.card::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    opacity: 0.85;
 }
 
-.scenarios {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 12px;
-    margin-bottom: 16px;
+.card h1 {
+    margin: 0 0 8px;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--text-primary);
 }
 
-.scenario-btn {
-    width: 100%;
-    text-align: right;
-    background: #f8faff;
-    border: 1px solid #c7d6ea;
-    border-radius: 10px;
-    padding: 12px;
-    cursor: pointer;
-    color: var(--text);
-    transition: border-color 0.2s, background 0.2s;
+.card h2 {
+    margin: 0 0 14px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 
-.scenario-btn:hover {
-    border-color: var(--primary);
-    background: #eef5fc;
+.card h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 
-.scenario-btn strong {
-    display: block;
-    color: var(--primary);
-    margin-bottom: 4px;
+.card > p {
+    margin: 0 0 20px;
+    color: var(--text-secondary);
 }
 
-label {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 6px;
-}
-
-textarea, input[type="email"], input[type="password"], select {
-    width: 100%;
-    padding: 11px 13px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 0.98rem;
-    background: #fff;
-}
-
-textarea {
-    min-height: 110px;
-    resize: vertical;
-}
-
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 12px;
-}
-
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
 .btn {
-    background: var(--primary);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 18px;
-    font-size: 0.96rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 22px;
+    font-family: inherit;
+    font-size: 0.95rem;
     font-weight: 600;
+    color: #ffffff;
+    background: linear-gradient(135deg, var(--primary), #1565a8);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
     cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 6px 16px rgba(15, 76, 129, 0.24);
+    transition: var(--transition);
 }
 
 .btn:hover {
-    background: var(--primary-dark);
+    background: linear-gradient(135deg, var(--primary-hover), var(--primary));
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(15, 76, 129, 0.3);
 }
 
-.btn-danger {
-    background: #b42318;
-}
-
-.btn-danger:hover {
-    background: #8b1810;
+.btn:active {
+    transform: translateY(0);
 }
 
 .btn-secondary {
-    background: #475569;
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: none;
+    padding: 7px 14px;
+    font-size: 0.88rem;
+    border-radius: var(--radius-sm);
 }
 
-.pipeline {
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.2);
+    box-shadow: none;
+    transform: none;
+}
+
+.card .btn-secondary {
+    color: var(--text-primary);
+    background: var(--secondary-bg);
+    border-color: var(--border-strong);
+}
+
+.card .btn-secondary:hover {
+    background: var(--secondary-hover);
+}
+
+/* ==========================================================================
+   Scenario Cards Grid
+   ========================================================================== */
+.scenarios {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 14px;
-    margin: 14px 0;
+    margin-bottom: 24px;
+    direction: rtl;
 }
 
-.layer-box {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px;
-    background: #fafbfd;
+.scenario-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: right;
+    gap: 6px;
+    padding: 16px 18px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-family: inherit;
+    transition: var(--transition);
+    position: relative;
 }
 
-.badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.82rem;
+.scenario-btn strong {
+    font-size: 0.98rem;
     font-weight: 700;
+    color: var(--primary);
 }
 
-.badge-ok, .badge-PASS, .badge-ALLOWED {
-    background: var(--ok-bg);
-    color: var(--ok-text);
+.scenario-btn span {
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
 }
 
-.badge-bad, .badge-BLOCK, .badge-BLOCKED {
-    background: var(--bad-bg);
-    color: var(--bad-text);
+.scenario-btn:hover {
+    background: #ffffff;
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(14, 165, 233, 0.14);
 }
 
-.badge-warn, .badge-REFORMAT, .badge-REFORMATTED, .badge-SKIP {
-    background: var(--warn-bg);
-    color: var(--warn-text);
+.scenario-btn:focus-visible {
+    outline: 3px solid var(--primary-soft);
+    border-color: var(--primary);
 }
 
-.response-box {
-    background: #f8fafc;
-    border-right: 4px solid var(--primary);
-    padding: 14px 16px;
-    border-radius: 8px;
-    white-space: pre-line;
+/* ==========================================================================
+   Forms & Inputs
+   ========================================================================== */
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 0.94rem;
+    color: var(--text-primary);
 }
 
+textarea,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+select {
+    width: 100%;
+    padding: 13px 15px;
+    font-family: inherit;
+    font-size: 0.96rem;
+    color: var(--text-primary);
+    background: var(--bg-subtle);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    transition: var(--transition);
+}
+
+textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+textarea:focus,
+input:focus,
+select:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px var(--primary-soft);
+}
+
+.actions {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+}
+
+/* ==========================================================================
+   Alerts
+   ========================================================================== */
 .alert {
-    padding: 12px 16px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    font-weight: 600;
+    padding: 13px 16px;
+    border-radius: var(--radius-md);
+    margin-bottom: 18px;
+    font-size: 0.94rem;
+    font-weight: 500;
+    border: 1px solid transparent;
 }
 
 .alert-error {
-    background: var(--bad-bg);
-    color: var(--bad-text);
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border-color: var(--danger-border);
 }
 
 .alert-success {
-    background: var(--ok-bg);
-    color: var(--ok-text);
+    background: var(--success-bg);
+    color: var(--success-text);
+    border-color: var(--success-border);
 }
 
+/* ==========================================================================
+   Badges
+   ========================================================================== */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    border: 1px solid transparent;
+}
+
+.badge-ALLOWED,
+.badge-PASS {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border-color: var(--success-border);
+}
+
+.badge-BLOCKED,
+.badge-BLOCK {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border-color: var(--danger-border);
+}
+
+.badge-REFORMATTED,
+.badge-REFORMAT {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    border-color: var(--warn-border);
+}
+
+.badge-SKIP {
+    background: var(--skip-bg);
+    color: var(--skip-text);
+    border-color: var(--skip-border);
+}
+
+/* ==========================================================================
+   Guardrail Pipeline Cards
+   ========================================================================== */
+.pipeline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 18px 0 24px;
+}
+
+.layer-box {
+    background: linear-gradient(180deg, #ffffff 0%, var(--bg-subtle) 100%);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.layer-box p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   Final Response Box
+   ========================================================================== */
+.response-box {
+    margin-top: 10px;
+    padding: 20px 22px;
+    background: #f8fafc;
+    border: 1px solid var(--border-light);
+    border-inline-end: 5px solid var(--primary);
+    border-radius: var(--radius-md);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.97rem;
+    line-height: 1.85;
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+/* ==========================================================================
+   Audit Tables (logs.php)
+   ========================================================================== */
 .table-wrap {
+    width: 100%;
     overflow-x: auto;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
 }
 
 table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.92rem;
+    background: #ffffff;
+    font-size: 0.9rem;
 }
 
-th, td {
-    border-bottom: 1px solid var(--border);
-    padding: 10px 12px;
+th,
+td {
+    padding: 12px 14px;
     text-align: right;
+    border-bottom: 1px solid var(--border-light);
     vertical-align: top;
 }
 
 th {
     background: #f1f5f9;
-    color: var(--primary-dark);
+    color: var(--text-primary);
+    font-weight: 700;
+    white-space: nowrap;
 }
 
-.demo-accounts {
-    font-size: 0.9rem;
-    color: var(--muted);
+tbody tr:hover {
     background: #f8fafc;
-    border: 1px dashed var(--border);
-    border-radius: 8px;
-    padding: 12px;
-    margin-top: 14px;
 }
 
-.inline-form {
-    display: inline;
+/* ==========================================================================
+   Responsive Design
+   ========================================================================== */
+@media (max-width: 900px) {
+    .pipeline {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 680px) {
+    .topbar {
+        padding: 12px 16px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .card {
+        padding: 20px 18px;
+        border-radius: var(--radius-md);
+    }
+
+    .card h1 {
+        font-size: 1.35rem;
+    }
 }
